@@ -285,12 +285,14 @@ class ParticleEntity(Entity):
                 self._vverts = np.array([], dtype=gs.np_float)
                 self._vfaces = np.array([], dtype=gs.np_float)
             origin = np.mean(self._morph.poss, dtype=gs.np_float)
+        elif isinstance(self._morph, gs.options.morphs.ExplicitParticles):
+            # Positions are already in world space and this morph has no visual mesh.
+            origin = np.mean(particles, axis=0, dtype=gs.np_float)
         else:
-            # transform vmesh
+            # transform vmesh and particles
             pos = np.asarray(self._morph.pos, dtype=gs.np_float)
             quat = np.asarray(self._morph.quat, dtype=gs.np_float)
             self._vmesh.apply_transform(gu.trans_quat_to_T(pos, quat))
-            # transform particles
             particles = gu.transform_by_trans_quat(
                 particles,
                 np.asarray(self._morph.pos, dtype=gs.np_float),
