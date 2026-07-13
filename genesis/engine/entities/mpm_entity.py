@@ -69,6 +69,10 @@ class MPMEntity(ParticleEntity):
         self._tgt_keys = ["vel", "pos", "act", "actu"]
 
     def _add_to_solver_(self):
+        if isinstance(self._morph, gs.options.morphs.ExplicitParticles) and self._morph.volumes is not None:
+            volumes = np.asarray(self._morph.volumes, dtype=gs.np_float) * self._solver._p_vol_scale
+        else:
+            volumes = np.full(self._n_particles, self._solver._p_vol, dtype=gs.np_float)
         self._solver._kernel_add_particles(
             self._sim.cur_substep_local,
             self.active,
@@ -78,6 +82,7 @@ class MPMEntity(ParticleEntity):
             self._material._default_Jp,
             self._material.rho,
             self._particles,
+            volumes,
         )
 
     def set_pos(self, f, pos):

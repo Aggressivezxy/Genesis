@@ -139,11 +139,14 @@ class ExplicitParticles(Morph):
     """A fixed particle cloud supplied by the caller before scene build."""
 
     positions: list
+    volumes: list | None = None
 
     def __init__(self, **data):
         super().__init__(**data)
         if len(self.positions) == 0:
             gs.raise_exception("`positions` should not be empty.")
+        if self.volumes is not None and len(self.volumes) != len(self.positions):
+            gs.raise_exception("`volumes` must have one entry per position.")
 
 
 ############################ Shape Primitives ############################

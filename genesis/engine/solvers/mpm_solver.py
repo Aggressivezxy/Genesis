@@ -112,6 +112,7 @@ class MPMSolver(Solver):
         struct_particle_info = ti.types.struct(
             mat_idx=gs.ti_int,
             mass=gs.ti_float,
+            volume=gs.ti_float,
             default_Jp=gs.ti_float,
             free=gs.ti_bool,
             # for muscle
@@ -384,7 +385,7 @@ class MPMSolver(Solver):
                             actu=self.particles[f, i_p, i_b].actu,
                             m_dir=self.particles_info[i_p].muscle_direction,
                         )
-                stress = (-self.substep_dt * self._p_vol * 4 * self._inv_dx * self._inv_dx) * stress
+                stress = (-self.substep_dt * self.particles_info[i_p].volume * 4 * self._inv_dx * self._inv_dx) * stress
                 affine = stress + self.particles_info[i_p].mass * self.particles[f, i_p, i_b].C
 
                 # C. project onto grid
@@ -697,13 +698,15 @@ class MPMSolver(Solver):
         mat_default_Jp: ti.f32,
         mat_rho: ti.f32,
         pos: ti.types.ndarray(),
+        volumes: ti.types.ndarray(),
     ):
         for i_p in range(n_particles):
             i_global = i_p + particle_start
 
             self.particles_info[i_global].mat_idx = mat_idx
             self.particles_info[i_global].default_Jp = mat_default_Jp
-            self.particles_info[i_global].mass = self._p_vol * mat_rho
+            self.particles_info[i_global].volume = volumes[i_p]
+            self.particles_info[i_global].mass = volumes[i_p] * mat_rho
             self.particles_info[i_global].free = True
             self.particles_info[i_global].muscle_group = 0
             self.particles_info[i_global].muscle_direction = ti.Vector([0.0, 0.0, 1.0], dt=gs.ti_float)
