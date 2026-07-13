@@ -287,6 +287,8 @@ class ParticleEntity(Entity):
             origin = np.mean(self._morph.poss, dtype=gs.np_float)
         elif isinstance(self._morph, gs.options.morphs.ExplicitParticles):
             # Positions are already in world space and this morph has no visual mesh.
+            self._vverts = np.array([], dtype=gs.np_float)
+            self._vfaces = np.array([], dtype=gs.np_float)
             origin = np.mean(particles, axis=0, dtype=gs.np_float)
         else:
             # transform vmesh and particles
