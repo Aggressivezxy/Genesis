@@ -40,13 +40,19 @@ class OptimizableElastic(Elastic):
     @property
     def youngs_modulus_grad(self) -> float:
         """Return d(loss)/dE accumulated by the latest Genesis backward pass."""
-        return float(self._E_field.grad[None])
+        dmu_dE = 1.0 / (2.0 * (1.0 + self._nu))
+        dlam_dE = self._nu / ((1.0 + self._nu) * (1.0 - 2.0 * self._nu))
+        return float(self._mu_field.grad[None]) * dmu_dE + float(self._lam_field.grad[None]) * dlam_dE
 
     def reset_parameter_grad(self) -> None:
         """Clear material-parameter gradients before a new rollout."""
         self._E_field.grad[None] = 0.0
         self._mu_field.grad[None] = 0.0
         self._lam_field.grad[None] = 0.0
+
+    def reset_grad(self) -> None:
+        """Participate in the solver-wide differentiable-state reset."""
+        self.reset_parameter_grad()
 
     @ti.func
     def update_stress_corotation(self, U, S, V, F_tmp, F_new, J, Jp, actu, m_dir):

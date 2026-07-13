@@ -193,6 +193,11 @@ class MPMSolver(Solver):
         self.particles.grad.fill(0)
         self.grid.grad.fill(0)
 
+        for material in self._mats:
+            reset_grad = getattr(material, "reset_grad", None)
+            if reset_grad is not None:
+                reset_grad()
+
         for entity in self._entities:
             entity.reset_grad()
 
