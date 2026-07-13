@@ -233,6 +233,8 @@ class ParticleEntity(Entity):
         elif isinstance(self._morph, (gs.options.morphs.Primitive, gs.options.morphs.Mesh)):
             particles = self._vmesh.particlize(self._particle_size, self.sampler)
             particles = particles.astype(gs.np_float, order="C", copy=False)
+        elif isinstance(self._morph, gs.options.morphs.ExplicitParticles):
+            particles = np.asarray(self._morph.positions, dtype=gs.np_float)
         elif isinstance(self._morph, gs.options.morphs.Nowhere):
             particles = pu.nowhere_particles(self._morph.n_particles)
         else:

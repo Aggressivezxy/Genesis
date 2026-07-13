@@ -135,6 +135,17 @@ class Nowhere(Morph):
             gs.raise_exception("`n_particles` should be greater than 0.")
 
 
+class ExplicitParticles(Morph):
+    """A fixed particle cloud supplied by the caller before scene build."""
+
+    positions: list
+
+    def __init__(self, **data):
+        super().__init__(**data)
+        if len(self.positions) == 0:
+            gs.raise_exception("`positions` should not be empty.")
+
+
 ############################ Shape Primitives ############################
 
 
