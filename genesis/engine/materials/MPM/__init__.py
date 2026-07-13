@@ -3,5 +3,6 @@ from .elastic import Elastic
 from .elasto_plastic import ElastoPlastic
 from .liquid import Liquid
 from .muscle import Muscle
+from .optimizable_elastic import OptimizableElastic
 from .sand import Sand
 from .snow import Snow
