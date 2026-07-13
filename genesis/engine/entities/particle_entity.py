@@ -147,7 +147,7 @@ class ParticleEntity(Entity):
 
         self._add_to_solver_()
 
-        if self._need_skinning:
+        if self._need_skinning and self.n_vverts > 0:
             self._add_vverts_to_solver()
 
         # TODO: make more elegant when merge with PBD
