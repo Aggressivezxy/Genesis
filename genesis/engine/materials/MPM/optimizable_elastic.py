@@ -21,8 +21,6 @@ class OptimizableElastic(Elastic):
             raise ValueError("Young's modulus must be positive.")
         super().__init__(E=E, nu=nu, rho=rho, sampler=sampler, model=model)
         self._E_field = ti.field(dtype=gs.ti_float, shape=(), needs_grad=True)
-        self._mu_field = ti.field(dtype=gs.ti_float, shape=(), needs_grad=True)
-        self._lam_field = ti.field(dtype=gs.ti_float, shape=(), needs_grad=True)
         self.set_youngs_modulus(E)
 
     def set_youngs_modulus(self, E: float) -> None:
@@ -34,21 +32,16 @@ class OptimizableElastic(Elastic):
         self._mu = E / (2.0 * (1.0 + self._nu))
         self._lam = E * self._nu / ((1.0 + self._nu) * (1.0 - 2.0 * self._nu))
         self._E_field[None] = self._E
-        self._mu_field[None] = self._mu
-        self._lam_field[None] = self._lam
 
     @property
     def youngs_modulus_grad(self) -> float:
         """Return d(loss)/dE accumulated by the latest Genesis backward pass."""
-        dmu_dE = 1.0 / (2.0 * (1.0 + self._nu))
-        dlam_dE = self._nu / ((1.0 + self._nu) * (1.0 - 2.0 * self._nu))
-        return float(self._mu_field.grad[None]) * dmu_dE + float(self._lam_field.grad[None]) * dlam_dE
+        return float(self._E_field.grad[None])
 
     def reset_parameter_grad(self) -> None:
         """Clear material-parameter gradients before a new rollout."""
         self._E_field.grad[None] = 0.0
-        self._mu_field.grad[None] = 0.0
-        self._lam_field.grad[None] = 0.0
+        self._E_field.grad[None] = 0.0
 
     def reset_grad(self) -> None:
         """Participate in the solver-wide differentiable-state reset."""
