@@ -9,8 +9,20 @@ def test_optimizable_elastic_exposes_a_positive_youngs_modulus():
     material = gs.materials.MPM.OptimizableElastic(E=2500.0, nu=0.3, rho=200.0)
 
     assert material.E == pytest.approx(2500.0)
+    assert material.nu == pytest.approx(0.3)
     material.set_youngs_modulus(4000.0)
     assert material.E == pytest.approx(4000.0)
+    assert material.nu == pytest.approx(0.3)
+
+    material.set_poissons_ratio(0.25)
+    assert material.E == pytest.approx(4000.0)
+    assert material.nu == pytest.approx(0.25)
+
+    material.set_elastic_parameters(E=5000.0, nu=0.2)
+    assert material.E == pytest.approx(5000.0)
+    assert material.nu == pytest.approx(0.2)
 
     with pytest.raises(ValueError, match="positive"):
         material.set_youngs_modulus(0.0)
+    with pytest.raises(ValueError, match="Poisson"):
+        material.set_poissons_ratio(0.5)
