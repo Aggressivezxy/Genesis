@@ -65,6 +65,7 @@ class MPMSolver(Solver):
         self._mats_idx = list()
         self._mats_update_F_S_Jp = list()
         self._mats_update_stress = list()
+        self._mats_get_density = list()
 
         # boundary
         self.setup_boundary()
@@ -272,6 +273,7 @@ class MPMSolver(Solver):
             self._mats_idx.append(material._idx)
             self._mats_update_F_S_Jp.append(material.update_F_S_Jp)
             self._mats_update_stress.append(material.update_stress)
+            self._mats_get_density.append(material.get_density)
 
     def is_active(self):
         return self.n_particles > 0
@@ -372,6 +374,7 @@ class MPMSolver(Solver):
                 # to identity).
                 # 2. Jp is only used by Snow material, and it uses Jp from the previous frame, not the updated one.
                 stress = ti.Matrix.zero(gs.ti_float, 3, 3)
+                particle_mass = self.particles_info[i_p].mass
                 for mat_idx in ti.static(self._mats_idx):
                     if self.particles_info[i_p].mat_idx == mat_idx:
                         stress = self._mats_update_stress[mat_idx](
@@ -385,8 +388,12 @@ class MPMSolver(Solver):
                             actu=self.particles[f, i_p, i_b].actu,
                             m_dir=self.particles_info[i_p].muscle_direction,
                         )
+                        particle_mass = (
+                            self.particles_info[i_p].volume
+                            * self._mats_get_density[mat_idx]()
+                        )
                 stress = (-self.substep_dt * self.particles_info[i_p].volume * 4 * self._inv_dx * self._inv_dx) * stress
-                affine = stress + self.particles_info[i_p].mass * self.particles[f, i_p, i_b].C
+                affine = stress + particle_mass * self.particles[f, i_p, i_b].C
 
                 # C. project onto grid
                 base = ti.floor(self.particles[f, i_p, i_b].pos * self._inv_dx - 0.5).cast(gs.ti_int)
@@ -422,10 +429,10 @@ class MPMSolver(Solver):
                         self._coupler.cpic_flag[i_p, offset[0], offset[1], offset[2], i_b] = sep_geom_idx
                     if sep_geom_idx == -1:
                         self.grid[f, base - self._grid_offset + offset, i_b].vel_in += weight * (
-                            self.particles_info[i_p].mass * self.particles[f, i_p, i_b].vel + affine @ dpos
+                            particle_mass * self.particles[f, i_p, i_b].vel + affine @ dpos
                         )
                         self.grid[f, base - self._grid_offset + offset, i_b].mass += (
-                            weight * self.particles_info[i_p].mass
+                            weight * particle_mass
                         )
 
                     if not self.particles_info[i_p].free:  # non-free particles behave as boundary conditions
@@ -438,6 +445,13 @@ class MPMSolver(Solver):
                 base = ti.floor(self.particles[f, i_p, i_b].pos * self._inv_dx - 0.5).cast(gs.ti_int)
                 fx = self.particles[f, i_p, i_b].pos * self._inv_dx - base.cast(gs.ti_float)
                 w = [0.5 * (1.5 - fx) ** 2, 0.75 - (fx - 1.0) ** 2, 0.5 * (fx - 0.5) ** 2]
+                particle_mass = self.particles_info[i_p].mass
+                for mat_idx in ti.static(self._mats_idx):
+                    if self.particles_info[i_p].mat_idx == mat_idx:
+                        particle_mass = (
+                            self.particles_info[i_p].volume
+                            * self._mats_get_density[mat_idx]()
+                        )
                 new_vel = ti.Vector.zero(gs.ti_float, 3)
                 new_C = ti.Matrix.zero(gs.ti_float, 3, 3)
                 for offset in ti.static(ti.grouped(self.stencil_range())):
@@ -453,7 +467,7 @@ class MPMSolver(Solver):
                             grid_vel = self.sim.coupler._func_collide_in_rigid_geom(
                                 self.particles[f, i_p, i_b].pos,
                                 self.particles[f, i_p, i_b].vel,
-                                self.particles_info[i_p].mass * weight / self._p_vol_scale,
+                                particle_mass * weight / self._p_vol_scale,
                                 self._coupler.mpm_rigid_normal[i_p, sep_geom_idx, i_b],
                                 1.0,
                                 sep_geom_idx,

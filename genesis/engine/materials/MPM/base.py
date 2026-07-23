@@ -81,6 +81,11 @@ class Base(Material):
 
         return stress
 
+    @ti.func
+    def get_density(self):
+        """Return the density used to compute particle mass during each MPM substep."""
+        return self._rho
+
     def __eq__(self, other):
         if self.__class__ is other.__class__:
             keys = self.__dict__.keys()
